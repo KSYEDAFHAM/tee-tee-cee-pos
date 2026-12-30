@@ -1,7 +1,7 @@
 {
   "name": "TEE TEE CEE POS",
   "short_name": "TTC POS",
-  "description": "GST billing, delivery slips, customer khata, and CA sales reports for Tee Tee Cee Pavings & Hollow Bricks",
+  "description": "GST billing, delivery slips, customer ledger, and sales reports for Tee Tee Cee Pavings & Hollow Bricks",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f8fafc",

@@ -6,6 +6,7 @@ import {
   formatDateDDMMYYYY,
   formatINR,
   formatQty,
+  round2,
 } from "@/lib/format";
 
 export type PrintDocumentMode =
@@ -28,7 +29,18 @@ export function InvoiceDocument({
   const showPrices = mode !== "delivery_slip_no_prices";
   const totalQty = invoice.items.reduce((s, it) => s + Number(it.qty || 0), 0);
 
-  // Fill blank rows so the A4 bordered invoice looks balanced just like KALA CANE.pdf
+  // Split each line's GST evenly into CGST + SGST (so CGST + SGST always equals exact line GST)
+  const itemRows = invoice.items.map((item) => {
+    const gstAmt = Number(item.gst_amount || 0);
+    const cgst = round2(gstAmt / 2);
+    const sgst = round2(gstAmt - cgst);
+    return { ...item, cgst, sgst };
+  });
+
+  const cgstTotal = round2(itemRows.reduce((s, r) => s + r.cgst, 0));
+  const sgstTotal = round2(itemRows.reduce((s, r) => s + r.sgst, 0));
+
+  // Keep balanced A4 layout matching KALA CANE.pdf
   const minRows = 8;
   const fillerCount = Math.max(0, minRows - invoice.items.length);
 
@@ -52,21 +64,21 @@ export function InvoiceDocument({
               className="h-full w-full object-contain"
             />
           </div>
-          <div className="flex-1 text-center leading-tight pr-4">
+          <div className="flex-1 pr-4 text-center leading-tight">
             <h1
               className="text-[30px] font-extrabold tracking-tight"
               style={{
                 color: "#d9251d",
-                fontFamily: 'Arial, Helvetica, sans-serif',
+                fontFamily: "Arial, Helvetica, sans-serif",
               }}
             >
               {settings.business_name}
             </h1>
             <p
-              className="mt-0.5 text-[14px] font-bold tracking-wide uppercase"
+              className="mt-0.5 text-[14px] font-bold uppercase tracking-wide"
               style={{
                 color: "#6b7c32",
-                fontFamily: 'Arial, Helvetica, sans-serif',
+                fontFamily: "Arial, Helvetica, sans-serif",
               }}
             >
               {settings.business_tagline}
@@ -132,7 +144,10 @@ export function InvoiceDocument({
             {isDeliverySlip ? "Customer / Site Details" : "Billing Address"}
           </div>
           <div className="border-b border-black px-2 py-0.5">
-            Name : <span className="font-semibold uppercase">{invoice.customer_name}</span>
+            Name :{" "}
+            <span className="font-semibold uppercase">
+              {invoice.customer_name}
+            </span>
           </div>
           <div className="border-b border-black px-2 py-0.5">
             Address :{" "}
@@ -147,60 +162,102 @@ export function InvoiceDocument({
           </div>
         </div>
 
-        {/* Line Items Table (Single GST Column — NO CGST/SGST split) */}
-        <table className="w-full border-collapse text-[11.5px]">
+        {/* Line Items Table (GST split into CGST & SGST) */}
+        <table className="w-full border-collapse text-[11px]">
           <thead>
             <tr className="border-b border-black font-bold">
-              <th className="w-[34px] border-r border-black px-1 py-1.5 text-center">
+              <th
+                rowSpan={showPrices ? 2 : 1}
+                className="w-[30px] border-r border-black px-1 py-1 text-center"
+              >
                 No
               </th>
-              <th className="w-[96px] border-r border-black px-1.5 py-1.5 text-left">
+              <th
+                rowSpan={showPrices ? 2 : 1}
+                className="w-[82px] border-r border-black px-1 py-1 text-left"
+              >
                 Category
               </th>
-              <th className="border-r border-black px-1.5 py-1.5 text-left">
+              <th
+                rowSpan={showPrices ? 2 : 1}
+                className="border-r border-black px-1.5 py-1 text-left"
+              >
                 Item
               </th>
-              <th className="w-[56px] border-r border-black px-1 py-1.5 text-center">
+              <th
+                rowSpan={showPrices ? 2 : 1}
+                className="w-[48px] border-r border-black px-1 py-1 text-center"
+              >
                 HSN Code
               </th>
-              <th className="w-[58px] border-r border-black px-1 py-1.5 text-center">
+              <th
+                rowSpan={showPrices ? 2 : 1}
+                className="w-[48px] border-r border-black px-1 py-1 text-center"
+              >
                 Qty
               </th>
               {showPrices && (
                 <>
-                  <th className="w-[66px] border-r border-black px-1 py-1.5 text-right">
+                  <th
+                    rowSpan={2}
+                    className="w-[56px] border-r border-black px-1 py-1 text-right"
+                  >
                     Rate
                   </th>
-                  <th className="w-[82px] border-r border-black px-1 py-1.5 text-right">
+                  <th
+                    rowSpan={2}
+                    className="w-[72px] border-r border-black px-1 py-1 text-right"
+                  >
                     Taxable
                   </th>
-                  <th className="w-[44px] border-r border-black px-1 py-1.5 text-center">
+                  <th
+                    rowSpan={2}
+                    className="w-[38px] border-r border-black px-1 py-1 text-center"
+                  >
                     Tax %
                   </th>
-                  <th className="w-[80px] border-r border-black px-1 py-1.5 text-right">
+                  <th
+                    colSpan={2}
+                    className="border-b border-r border-black px-1 py-0.5 text-center"
+                  >
                     GST
                   </th>
-                  <th className="w-[84px] px-1.5 py-1.5 text-right">Total</th>
+                  <th
+                    rowSpan={2}
+                    className="w-[74px] px-1 py-1 text-right"
+                  >
+                    Total
+                  </th>
                 </>
               )}
             </tr>
+            {showPrices && (
+              <tr className="border-b border-black font-bold">
+                <th className="w-[62px] border-r border-black px-1 py-0.5 text-right">
+                  CGST
+                </th>
+                <th className="w-[62px] border-r border-black px-1 py-0.5 text-right">
+                  SGST
+                </th>
+              </tr>
+            )}
           </thead>
           <tbody>
-            {invoice.items.map((item, idx) => (
+            {itemRows.map((item, idx) => (
               <tr key={item.id || idx} className="align-top">
                 <td className="border-r border-black px-1 py-1.5 text-center">
                   {idx + 1}
                 </td>
-                <td className="border-r border-black px-1.5 py-1.5 uppercase">
+                <td className="border-r border-black px-1 py-1.5 uppercase">
                   {item.category}
                 </td>
-                <td className="border-r border-black px-1.5 py-1.5 uppercase font-medium">
+                <td className="border-r border-black px-1.5 py-1.5 font-medium uppercase">
                   {item.item_name}
                 </td>
                 <td className="border-r border-black px-1 py-1.5 text-center">
                   {item.hsn_code}
                 </td>
-                <td className="border-r border-black px-1 py-1.5 text-center">
+                <td className="border-r border-black px-1 py-1.5 text-center tabular-nums">
                   {formatQty(item.qty)}
                 </td>
                 {showPrices && (
@@ -215,9 +272,12 @@ export function InvoiceDocument({
                       {Number(item.tax_rate)}
                     </td>
                     <td className="border-r border-black px-1 py-1.5 text-right tabular-nums">
-                      {formatINR(item.gst_amount)}
+                      {formatINR(item.cgst)}
                     </td>
-                    <td className="px-1.5 py-1.5 text-right font-semibold tabular-nums">
+                    <td className="border-r border-black px-1 py-1.5 text-right tabular-nums">
+                      {formatINR(item.sgst)}
+                    </td>
+                    <td className="px-1 py-1.5 text-right font-semibold tabular-nums">
                       {formatINR(item.line_total)}
                     </td>
                   </>
@@ -234,6 +294,7 @@ export function InvoiceDocument({
                 <td className="border-r border-black" />
                 {showPrices && (
                   <>
+                    <td className="border-r border-black" />
                     <td className="border-r border-black" />
                     <td className="border-r border-black" />
                     <td className="border-r border-black" />
@@ -263,9 +324,12 @@ export function InvoiceDocument({
                   </td>
                   <td className="border-r border-black" />
                   <td className="border-r border-black px-1 py-1 text-right tabular-nums">
-                    {formatINR(invoice.gst_total)}
+                    {formatINR(cgstTotal)}
                   </td>
-                  <td className="px-1.5 py-1 text-right tabular-nums">
+                  <td className="border-r border-black px-1 py-1 text-right tabular-nums">
+                    {formatINR(sgstTotal)}
+                  </td>
+                  <td className="px-1 py-1 text-right tabular-nums">
                     {formatINR(invoice.subtotal)}
                   </td>
                 </>
@@ -312,7 +376,7 @@ export function InvoiceDocument({
                   {settings.bank_ifsc}
                 </div>
               </div>
-              <div className="flex-1 px-2 py-1.5 min-h-[68px]">
+              <div className="min-h-[68px] flex-1 px-2 py-1.5">
                 <div className="text-center font-bold">Terms &amp; Conditions</div>
                 {settings.terms_and_conditions && (
                   <p className="mt-1 whitespace-pre-wrap text-[10.5px] leading-snug">
@@ -339,7 +403,7 @@ export function InvoiceDocument({
               </div>
               <div className="grid grid-cols-12 border-b border-black">
                 <div className="col-span-7 border-r border-black px-2 py-1 font-semibold">
-                  Tax Amount (GST)
+                  Tax Amount (CGST + SGST)
                 </div>
                 <div className="col-span-5 px-2 py-1 text-right tabular-nums">
                   {formatINR(invoice.gst_total)}
@@ -390,7 +454,10 @@ export function InvoiceDocument({
                     className="max-h-[52px] w-auto object-contain"
                   />
                 </div>
-                <div className="text-right text-[11.5px] font-bold tracking-wide">
+                <div
+                  className="text-right text-[11.5px] font-bold tracking-wide"
+                  style={{ color: "#1d2b8a" }}
+                >
                   {settings.signatory_label || "PROPRIETOR"}
                 </div>
               </div>
@@ -399,7 +466,7 @@ export function InvoiceDocument({
         ) : (
           /* Delivery Slip Footer (No Prices) */
           <div className="grid grid-cols-12 text-[11.5px]">
-            <div className="col-span-6 flex flex-col justify-between border-r border-black p-3 min-h-[120px]">
+            <div className="col-span-6 flex min-h-[120px] flex-col justify-between border-r border-black p-3">
               <div className="font-semibold">
                 Received the above goods in good condition.
               </div>
@@ -407,7 +474,7 @@ export function InvoiceDocument({
                 Receiver&apos;s Signature &amp; Name
               </div>
             </div>
-            <div className="col-span-6 flex flex-col justify-between p-3 text-center min-h-[120px]">
+            <div className="col-span-6 flex min-h-[120px] flex-col justify-between p-3 text-center">
               <div
                 className="text-[11px] font-bold uppercase"
                 style={{ color: "#1d2b8a" }}
@@ -422,7 +489,10 @@ export function InvoiceDocument({
                   className="max-h-[50px] w-auto object-contain"
                 />
               </div>
-              <div className="text-right text-[11.5px] font-bold tracking-wide">
+              <div
+                className="text-right text-[11.5px] font-bold tracking-wide"
+                style={{ color: "#1d2b8a" }}
+              >
                 {settings.signatory_label || "PROPRIETOR"}
               </div>
             </div>

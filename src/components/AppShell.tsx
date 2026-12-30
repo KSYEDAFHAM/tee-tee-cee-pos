@@ -18,9 +18,9 @@ const NAV_ITEMS = [
   { href: "/", label: "Dashboard", shortLabel: "Home", icon: Home },
   { href: "/invoices/new", label: "New Invoice", shortLabel: "Bill", icon: PlusCircle },
   { href: "/invoices", label: "Invoices", shortLabel: "Bills", icon: FileText },
-  { href: "/customers", label: "Customers / Khata", shortLabel: "Khata", icon: Users },
+  { href: "/customers", label: "Customers", shortLabel: "Customers", icon: Users },
   { href: "/products", label: "Products", shortLabel: "Items", icon: Package },
-  { href: "/reports", label: "Sales Report (CA)", shortLabel: "Reports", icon: BarChart3 },
+  { href: "/reports", label: "Sales Report", shortLabel: "Reports", icon: BarChart3 },
   { href: "/settings", label: "Settings", shortLabel: "Settings", icon: Settings },
 ];
 

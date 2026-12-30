@@ -45,4 +45,13 @@ body {
     background: transparent !important;
     max-width: none !important;
   }
+
+  .report-print-sheet {
+    page: report-landscape;
+  }
+}
+
+@page report-landscape {
+  size: A4 landscape;
+  margin: 8mm;
 }

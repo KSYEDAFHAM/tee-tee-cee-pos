@@ -5,7 +5,7 @@ import { PwaRegister } from "@/components/PwaRegister";
 export const metadata: Metadata = {
   title: "TEE TEE CEE POS — Pavings & Hollow Bricks",
   description:
-    "GST billing, delivery slips, customer khata, and CA sales reports for Tee Tee Cee Pavings & Hollow Bricks",
+    "GST billing, delivery slips, customer ledger, and sales reports for Tee Tee Cee Pavings & Hollow Bricks",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: "/icon-192.png",
