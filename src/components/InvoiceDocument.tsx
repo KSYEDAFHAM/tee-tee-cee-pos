@@ -51,7 +51,7 @@ export function InvoiceDocument({
     <div
       id="invoice-print-sheet"
       className="mx-auto w-full max-w-[794px] bg-white text-black print:max-w-none"
-      style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
+      style={{ fontFamily: "Arial, Helvetica, sans-serif" }}
     >
       <div className="border-[1.5px] border-black">
         {/* Header with TTC Logo + Company Details */}
